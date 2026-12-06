@@ -9,7 +9,7 @@ import RoleRoute from "./app/routes/RoleRoute";
 
 function App() {
   return (
-    <BrowserRouter>
+    <BrowserRouter basename="/classroom">
       <Routes>
         <Route path="/" element={<LoginPage />} />
         <Route path="/activate" element={<ActivateAccountPage />} />
