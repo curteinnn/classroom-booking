@@ -79,7 +79,7 @@ export default function BookingApprovalPanel({
                 {formatBookingDate(booking.tanggal)} &middot;{" "}
                 {String(booking.jam_mulai).slice(0, 5)}&ndash;
                 {String(booking.jam_selesai).slice(0, 5)} &middot;{" "}
-                {booking.lokasi}
+                {booking.nama_gedung}
               </p>
               <p className="mt-1 text-sm">Tujuan: {booking.tujuan}</p>
               {booking.rejection_reason && (

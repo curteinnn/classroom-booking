@@ -1,5 +1,6 @@
 export default function RoomManagementPanel({
   rooms,
+  buildings,
   loading,
   form,
   onFormChange,
@@ -33,15 +34,25 @@ export default function RoomManagementPanel({
           onChange={onFormChange}
           required
         />
-        <input
-          data-field="lokasi"
+        <select
+          data-field="building_id"
           className="rounded-lg border bg-white p-2"
-          placeholder="Lokasi"
-          maxLength="150"
-          value={form.lokasi}
+          value={form.building_id}
           onChange={onFormChange}
           required
-        />
+        >
+          <option value="">Pilih gedung</option>
+          {buildings.map((building) => (
+            <option
+              key={building.id}
+              value={building.id}
+              disabled={Number(building.is_active) !== 1}
+            >
+              {building.nama_gedung}
+              {Number(building.is_active) !== 1 ? " (nonaktif)" : ""}
+            </option>
+          ))}
+        </select>
         <input
           data-field="kapasitas"
           className="rounded-lg border bg-white p-2"
@@ -91,7 +102,7 @@ export default function RoomManagementPanel({
                 </span>
               </div>
               <p className="text-sm text-slate-600">
-                {room.lokasi} &middot; Kapasitas {room.kapasitas} orang
+                {room.nama_gedung} &middot; Kapasitas {room.kapasitas} orang
               </p>
               <details className="mt-1 text-xs text-slate-500">
                 <summary className="w-fit cursor-pointer font-medium text-blue-700">

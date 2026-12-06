@@ -42,6 +42,7 @@ export default function BookingHistoryPage() {
                   <h2 className="text-lg font-semibold">
                     {booking.nama_ruangan}
                   </h2>
+                  <p className="text-sm text-slate-600">{booking.nama_gedung}</p>
                   <p className="text-sm text-slate-600">
                     {booking.tanggal} · {String(booking.jam_mulai).slice(0, 5)}–
                     {String(booking.jam_selesai).slice(0, 5)}

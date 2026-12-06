@@ -187,10 +187,12 @@ router.get("/my", requireAuth, async (req, res) => {
          b.status,
          b.rejection_reason,
          r.nama_ruangan,
-         r.lokasi,
+         r.building_id,
+         g.nama_gedung,
          r.kapasitas
        FROM bookings b
        JOIN rooms r ON r.id = b.room_id
+       JOIN buildings g ON g.id = r.building_id
        WHERE b.user_id = ?
        ORDER BY b.tanggal DESC, b.jam_mulai DESC`,
       [req.user.id],

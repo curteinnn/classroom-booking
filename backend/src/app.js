@@ -7,6 +7,7 @@ const requireAuth = require("./middleware/requireAuth");
 const requireAdmin = require("./middleware/requireAdmin");
 const adminRoutes = require("./routes/adminRoutes");
 const roomRoutes = require("./routes/roomRoutes");
+const buildingRoutes = require("./routes/buildingRoutes");
 
 //bookings
 const bookingRoutes = require("./routes/bookingRoutes");
@@ -43,6 +44,7 @@ app.use((req, res, next) => {
 app.use("/api/auth", authRoutes);
 app.use("/api/activation", activationRoutes);
 app.use("/api/admin", adminRoutes);
+app.use("/api/buildings", buildingRoutes);
 app.use("/api/admin/rooms", roomRoutes);
 app.use("/api/bookings", bookingRoutes);
 

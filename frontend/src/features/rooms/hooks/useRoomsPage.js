@@ -1,7 +1,8 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { usePageAnimations } from "../../../animations/cardAnimations";
 import { useSearchModeAnimation } from "../../../animations/searchAnimations";
 import useRoomSearch from "./useRoomSearch";
+import { getActiveBuildings } from "../roomsApi";
 
 function localDate(date) {
   const year = date.getFullYear();
@@ -23,16 +24,32 @@ export default function useRoomsPage() {
   usePageAnimations(pageRef);
   const [mode, setMode] = useState("time");
   const [roomName, setRoomName] = useState("");
+  const [buildings, setBuildings] = useState([]);
+  const [buildingsError, setBuildingsError] = useState("");
   useSearchModeAnimation(searchPanelRef, mode);
   const [filters, setFilters] = useState({
     tanggal: defaultBookingDate(),
     jam_mulai: "09:00",
     jam_selesai: "10:00",
     kapasitas: "1",
-    lokasi: "",
+    building_id: "",
   });
   const [purposes, setPurposes] = useState({});
   const roomSearch = useRoomSearch(filters, activeModeRef);
+
+  useEffect(() => {
+    let active = true;
+    getActiveBuildings()
+      .then((data) => {
+        if (active) setBuildings(data.buildings || []);
+      })
+      .catch((requestError) => {
+        if (active) setBuildingsError(requestError.message);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   function handleModeSelect(event) {
     const nextMode = event.currentTarget.dataset.mode;
@@ -78,6 +95,8 @@ export default function useRoomsPage() {
     mode,
     roomName,
     filters,
+    buildings,
+    buildingsError,
     purposes,
     handleFilterChange,
     handleModeSelect,

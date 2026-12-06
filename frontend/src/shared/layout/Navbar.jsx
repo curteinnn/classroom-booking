@@ -31,7 +31,29 @@ function NavigationLinks({ links, onNavigate, mobile = false }) {
   ));
 }
 
-export default function Navbar() {
+function AdminSectionLinks({ sections, activeSection, onSelect, onNavigate }) {
+  return sections.map((section) => (
+    <button
+      key={section.id}
+      type="button"
+      data-section={section.id}
+      aria-current={activeSection === section.id ? "page" : undefined}
+      onClick={(event) => {
+        onSelect?.(event);
+        onNavigate();
+      }}
+      className={`w-full rounded-xl px-3 py-2.5 text-left text-sm font-medium transition ${activeSection === section.id ? "bg-blue-50 text-blue-800" : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"}`}
+    >
+      {section.title}
+    </button>
+  ));
+}
+
+export default function Navbar({
+  adminSections = [],
+  activeAdminSection,
+  onAdminSectionSelect,
+}) {
   const {
     session,
     links,
@@ -43,11 +65,18 @@ export default function Navbar() {
     closeMobileMenu,
     handleLogout,
   } = useNavbar();
+  const handleBrandNavigate = () => {
+    closeMobileMenu();
+    if (isAdmin) onAdminSectionSelect?.("overview");
+  };
 
   return (
     <>
       <header className="fixed inset-x-0 top-0 z-[60] flex h-14 items-center justify-between border-b border-slate-200/80 bg-white/95 px-4 shadow-sm backdrop-blur md:hidden">
-        <Brand to={isAdmin ? "/admin" : "/home"} onNavigate={closeMobileMenu} />
+        <Brand
+          to={isAdmin ? "/admin" : "/home"}
+          onNavigate={handleBrandNavigate}
+        />
         <button
           type="button"
           aria-label={
@@ -94,7 +123,20 @@ export default function Navbar() {
           {session?.user?.nama || session?.user?.identifier}
         </p>
         <nav className="grid gap-1" aria-label="Menu mobile">
-          <NavigationLinks links={links} onNavigate={closeMobileMenu} mobile />
+          {isAdmin ? (
+            <AdminSectionLinks
+              sections={adminSections}
+              activeSection={activeAdminSection}
+              onSelect={onAdminSectionSelect}
+              onNavigate={closeMobileMenu}
+            />
+          ) : (
+            <NavigationLinks
+              links={links}
+              onNavigate={closeMobileMenu}
+              mobile
+            />
+          )}
         </nav>
         <button
           type="button"
@@ -106,10 +148,22 @@ export default function Navbar() {
       </div>
 
       <aside className="fixed inset-y-0 left-0 z-50 hidden w-64 flex-col border-r border-slate-200 bg-white/95 px-5 py-6 shadow-sm backdrop-blur md:flex">
-        <Brand to={isAdmin ? "/admin" : "/home"} />
+        <Brand
+          to={isAdmin ? "/admin" : "/home"}
+          onNavigate={handleBrandNavigate}
+        />
 
         <nav className="mt-3 grid gap-1" aria-label="Navigasi utama">
-          <NavigationLinks links={links} />
+          {isAdmin ? (
+            <AdminSectionLinks
+              sections={adminSections}
+              activeSection={activeAdminSection}
+              onSelect={onAdminSectionSelect}
+              onNavigate={() => {}}
+            />
+          ) : (
+            <NavigationLinks links={links} />
+          )}
         </nav>
         <div className="mt-auto border-t border-slate-200 pt-4">
           <button

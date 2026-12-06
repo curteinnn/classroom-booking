@@ -14,6 +14,7 @@ export default function useLoginPage() {
   const previousView = useRef("login");
   const [identifier, setIdentifier] = useState("");
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [isTransitioning, setIsTransitioning] = useState(false);
   const [isFlipping, setIsFlipping] = useState(false);
   const [authView, setAuthView] = useState("login");
@@ -56,6 +57,7 @@ export default function useLoginPage() {
     if (isFlipping || authView === "signup") return;
     setSignupError("");
     setSignupNotice("");
+    setShowPassword(false);
     setIsFlipping(true);
     setAuthView("signup");
   }
@@ -63,12 +65,16 @@ export default function useLoginPage() {
   function showLogin() {
     if (isFlipping || authView === "login") return;
     setSignupError("");
+    setShowPassword(false);
     setIsFlipping(true);
     setAuthView("login");
   }
 
   function handleIdentifierChange(event) { setIdentifier(event.target.value); }
   function handlePasswordChange(event) { setPassword(event.target.value); }
+  function handleTogglePassword() {
+    setShowPassword((visible) => !visible);
+  }
   function handleSignupFieldChange(event) {
     const { field } = event.target.dataset;
     setSignupForm((current) => ({ ...current, [field]: event.target.value }));
@@ -88,6 +94,7 @@ export default function useLoginPage() {
     transitionRef,
     identifier,
     password,
+    showPassword,
     error,
     loading,
     isTransitioning,
@@ -99,6 +106,7 @@ export default function useLoginPage() {
     handleLoginSubmit,
     handleIdentifierChange,
     handlePasswordChange,
+    handleTogglePassword,
     handleSignupFieldChange,
     handleSignupSubmit,
     showSignup,

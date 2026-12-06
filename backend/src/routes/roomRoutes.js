@@ -14,10 +14,11 @@ const router = express.Router();
 router.get("/", requireAuth, requireAdmin, async (req, res) => {
   try {
     const [rooms] = await db.execute(`
-      SELECT id, nama_ruangan, kapasitas, lokasi, is_active,
-             created_at, updated_at
-      FROM rooms
-      ORDER BY nama_ruangan ASC
+      SELECT r.id, r.nama_ruangan, r.building_id, b.nama_gedung,
+             r.kapasitas, r.is_active, r.created_at, r.updated_at
+      FROM rooms r
+      JOIN buildings b ON b.id = r.building_id
+      ORDER BY b.nama_gedung ASC, r.nama_ruangan ASC
     `);
 
     return res.status(200).json({
@@ -36,33 +37,41 @@ router.get("/", requireAuth, requireAdmin, async (req, res) => {
 
 //////////////////////////////////
 router.post("/", requireAuth, requireAdmin, async (req, res) => {
-  const { nama_ruangan, kapasitas, lokasi } = req.body || {};
+  const { nama_ruangan, kapasitas } = req.body || {};
+  const buildingId = Number(req.body?.building_id);
   const parsedCapacity = parseCapacity(kapasitas);
 
   if (
     typeof nama_ruangan !== "string" ||
     !nama_ruangan.trim() ||
-    typeof lokasi !== "string" ||
-    !lokasi.trim() ||
+    !Number.isSafeInteger(buildingId) ||
+    buildingId < 1 ||
     parsedCapacity === null
   ) {
     return res.status(400).json({
       message:
-        "Nama ruangan, lokasi, dan kapasitas 1–50 wajib diisi dengan benar.",
+        "Nama ruang, gedung, dan kapasitas 1–50 wajib diisi dengan benar.",
     });
   }
 
-  if (nama_ruangan.trim().length > 100 || lokasi.trim().length > 150) {
+  if (nama_ruangan.trim().length > 100) {
     return res.status(400).json({
-      message: "Nama ruangan maksimal 100 karakter dan lokasi 150 karakter.",
+      message: "Nama ruang maksimal 100 karakter.",
     });
   }
 
   try {
+    const [buildings] = await db.execute(
+      "SELECT id, nama_gedung FROM buildings WHERE id = ? AND is_active = 1",
+      [buildingId],
+    );
+    if (buildings.length === 0) {
+      return res.status(400).json({ message: "Gedung aktif tidak ditemukan." });
+    }
     const [result] = await db.execute(
-      `INSERT INTO rooms (nama_ruangan, kapasitas, lokasi, is_active)
+      `INSERT INTO rooms (nama_ruangan, building_id, kapasitas, is_active)
        VALUES (?, ?, ?, 1)`,
-      [nama_ruangan.trim(), parsedCapacity, lokasi.trim()],
+      [nama_ruangan.trim(), buildingId, parsedCapacity],
     );
 
     return res.status(201).json({
@@ -70,8 +79,9 @@ router.post("/", requireAuth, requireAdmin, async (req, res) => {
       room: {
         id: result.insertId,
         nama_ruangan: nama_ruangan.trim(),
+        building_id: buildingId,
+        nama_gedung: buildings[0].nama_gedung,
         kapasitas: parsedCapacity,
-        lokasi: lokasi.trim(),
         is_active: 1,
       },
     });
@@ -93,7 +103,8 @@ router.post("/", requireAuth, requireAdmin, async (req, res) => {
 /////////////////////////
 router.put("/:id", requireAuth, requireAdmin, async (req, res) => {
   const id = Number(req.params.id);
-  const { nama_ruangan, kapasitas, lokasi } = req.body || {};
+  const { nama_ruangan, kapasitas } = req.body || {};
+  const buildingId = Number(req.body?.building_id);
   const parsedCapacity = parseCapacity(kapasitas);
 
   if (!Number.isSafeInteger(id) || id < 1) {
@@ -105,28 +116,35 @@ router.put("/:id", requireAuth, requireAdmin, async (req, res) => {
   if (
     typeof nama_ruangan !== "string" ||
     !nama_ruangan.trim() ||
-    typeof lokasi !== "string" ||
-    !lokasi.trim() ||
+    !Number.isSafeInteger(buildingId) ||
+    buildingId < 1 ||
     parsedCapacity === null
   ) {
     return res.status(400).json({
       message:
-        "Nama ruangan, lokasi, dan kapasitas 1–50 wajib diisi dengan benar.",
+        "Nama ruang, gedung, dan kapasitas 1–50 wajib diisi dengan benar.",
     });
   }
 
-  if (nama_ruangan.trim().length > 100 || lokasi.trim().length > 150) {
+  if (nama_ruangan.trim().length > 100) {
     return res.status(400).json({
-      message: "Nama ruangan maksimal 100 karakter dan lokasi 150 karakter.",
+      message: "Nama ruang maksimal 100 karakter.",
     });
   }
 
   try {
+    const [buildings] = await db.execute(
+      "SELECT id FROM buildings WHERE id = ? AND is_active = 1",
+      [buildingId],
+    );
+    if (buildings.length === 0) {
+      return res.status(400).json({ message: "Gedung aktif tidak ditemukan." });
+    }
     const [result] = await db.execute(
       `UPDATE rooms
-       SET nama_ruangan = ?, kapasitas = ?, lokasi = ?
+       SET nama_ruangan = ?, building_id = ?, kapasitas = ?
        WHERE id = ?`,
-      [nama_ruangan.trim(), parsedCapacity, lokasi.trim(), id],
+      [nama_ruangan.trim(), buildingId, parsedCapacity, id],
     );
 
     if (result.affectedRows === 0) {
@@ -285,9 +303,11 @@ router.get("/:id/schedule", requireAuth, async (req, res) => {
 
   try {
     const [rooms] = await db.execute(
-      `SELECT id, nama_ruangan, kapasitas, lokasi, is_active
-       FROM rooms
-       WHERE id = ?`,
+      `SELECT r.id, r.nama_ruangan, r.building_id, b.nama_gedung,
+              r.kapasitas, r.is_active
+       FROM rooms r
+       JOIN buildings b ON b.id = r.building_id
+       WHERE r.id = ?`,
       [roomId],
     );
 
@@ -331,7 +351,10 @@ router.get("/:id/schedule", requireAuth, async (req, res) => {
 //////////////////////////////////////////////////////////
 
 router.get("/search/available", requireAuth, async (req, res) => {
-  const { tanggal, jam_mulai, jam_selesai, kapasitas, lokasi } = req.query;
+  const { tanggal, jam_mulai, jam_selesai, kapasitas } = req.query;
+  const buildingId = req.query.building_id
+    ? Number(req.query.building_id)
+    : null;
 
   if (
     !isValidDate(tanggal) ||
@@ -368,6 +391,13 @@ router.get("/search/available", requireAuth, async (req, res) => {
     }
   }
 
+  if (
+    buildingId !== null &&
+    (!Number.isSafeInteger(buildingId) || buildingId < 1)
+  ) {
+    return res.status(400).json({ message: "ID gedung tidak valid." });
+  }
+
   try {
     const [dateRows] = await db.execute(`
       SELECT
@@ -397,12 +427,15 @@ router.get("/search/available", requireAuth, async (req, res) => {
       `SELECT
          r.id,
          r.nama_ruangan,
-         r.kapasitas,
-         r.lokasi
+         r.building_id,
+         g.nama_gedung,
+         r.kapasitas
        FROM rooms r
+       JOIN buildings g ON g.id = r.building_id
        WHERE r.is_active = 1
+         AND g.is_active = 1
          AND r.kapasitas >= ?
-         AND (? IS NULL OR r.lokasi = ?)
+         AND (? IS NULL OR r.building_id = ?)
          AND NOT EXISTS (
            SELECT 1
            FROM bookings b
@@ -415,8 +448,8 @@ router.get("/search/available", requireAuth, async (req, res) => {
        ORDER BY r.kapasitas ASC, r.nama_ruangan ASC`,
       [
         minCapacity,
-        lokasi || null,
-        lokasi || null,
+        buildingId,
+        buildingId,
         tanggal,
         endTime,
         startTime,
@@ -457,10 +490,12 @@ router.get("/search", requireAuth, async (req, res) => {
 
   try {
     const [rooms] = await db.execute(
-      `SELECT id, nama_ruangan, kapasitas, lokasi, is_active
-       FROM rooms
-       WHERE nama_ruangan LIKE ?
-       ORDER BY nama_ruangan ASC
+      `SELECT r.id, r.nama_ruangan, r.building_id, b.nama_gedung,
+              r.kapasitas, r.is_active
+       FROM rooms r
+       JOIN buildings b ON b.id = r.building_id
+       WHERE r.nama_ruangan LIKE ?
+       ORDER BY b.nama_gedung ASC, r.nama_ruangan ASC
        LIMIT 20`,
       [`%${nama_ruangan.trim()}%`],
     );

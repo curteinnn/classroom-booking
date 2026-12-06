@@ -8,6 +8,7 @@ export default function RoomSearchForm({
   mode,
   roomName,
   filters,
+  buildings,
   loading,
   onModeSelect,
   onRoomNameChange,
@@ -114,15 +115,21 @@ export default function RoomSearchForm({
             />
           </label>
           <label className="grid gap-1.5 text-sm font-medium text-slate-700">
-            Lokasi{" "}
+            Gedung{" "}
             <span className="font-normal text-slate-400">(opsional)</span>
-            <input
+            <select
               className="rounded-xl border border-slate-200 bg-white px-3 py-2.5 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
-              name="lokasi"
-              value={filters.lokasi}
+              name="building_id"
+              value={filters.building_id}
               onChange={onFilterChange}
-              placeholder="Gedung atau lokasi"
-            />
+            >
+              <option value="">Semua gedung</option>
+              {buildings.map((building) => (
+                <option key={building.id} value={building.id}>
+                  {building.nama_gedung}
+                </option>
+              ))}
+            </select>
           </label>
           <button
             data-motion="button"

@@ -2,29 +2,36 @@ import { useCallback, useEffect, useState } from "react";
 import getDashboardStats from "../utils/dashboardStats";
 import {
   createUser as createAdminUser,
+  deleteBuilding as deleteAdminBuilding,
   deleteRoom as deleteAdminRoom,
   getAdminDashboardData,
+  saveBuilding as saveAdminBuilding,
   saveRoom as saveAdminRoom,
+  setBuildingStatus,
   setBookingStatus as updateBookingStatus,
   setRoomStatus,
   setUserStatus,
 } from "../adminApi";
 
-const emptyRoom = { nama_ruangan: "", kapasitas: "", lokasi: "" };
+const emptyRoom = { nama_ruangan: "", building_id: "", kapasitas: "" };
+const emptyBuilding = { nama_gedung: "" };
 const emptyUser = { nama: "", identifier: "", email: "", role: "mahasiswa" };
 
 export default function useAdminDashboard() {
   const [rooms, setRooms] = useState([]);
+  const [buildings, setBuildings] = useState([]);
   const [users, setUsers] = useState([]);
   const [bookings, setBookings] = useState([]);
   const [roomForm, setRoomForm] = useState(emptyRoom);
   const [editingRoomId, setEditingRoomId] = useState(null);
+  const [buildingForm, setBuildingForm] = useState(emptyBuilding);
+  const [editingBuildingId, setEditingBuildingId] = useState(null);
   const [userForm, setUserForm] = useState(emptyUser);
   const [rejectionReasons, setRejectionReasons] = useState({});
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
-  const [activeSection, setActiveSection] = useState("rooms");
+  const [activeSection, setActiveSection] = useState("overview");
   const [bookingStatus, setBookingStatus] = useState("pending");
   const [processingBookingId, setProcessingBookingId] = useState(null);
   const [userSearch, setUserSearch] = useState("");
@@ -32,6 +39,7 @@ export default function useAdminDashboard() {
 
   const applyDashboardData = useCallback((data) => {
     setRooms(data.rooms);
+    setBuildings(data.buildings);
     setUsers(data.users);
     setBookings(data.bookings);
   }, []);
@@ -85,14 +93,41 @@ export default function useAdminDashboard() {
     setEditingRoomId(room.id);
     setRoomForm({
       nama_ruangan: room.nama_ruangan,
+      building_id: String(room.building_id),
       kapasitas: String(room.kapasitas),
-      lokasi: room.lokasi,
     });
   }
 
   function cancelRoomEdit() {
     setEditingRoomId(null);
     setRoomForm(emptyRoom);
+  }
+
+  function editBuilding(building) {
+    setEditingBuildingId(building.id);
+    setBuildingForm({ nama_gedung: building.nama_gedung });
+  }
+
+  function cancelBuildingEdit() {
+    setEditingBuildingId(null);
+    setBuildingForm(emptyBuilding);
+  }
+
+  function handleBuildingFormChange(event) {
+    setBuildingForm({ nama_gedung: event.target.value });
+  }
+
+  function handleBuildingAction(event) {
+    const button = event.target.closest("[data-building-action]");
+    if (!button) return;
+    const building = buildings.find(
+      ({ id }) => String(id) === button.dataset.buildingId,
+    );
+    if (button.dataset.buildingAction === "cancel") cancelBuildingEdit();
+    if (!building) return;
+    if (button.dataset.buildingAction === "edit") editBuilding(building);
+    if (button.dataset.buildingAction === "toggle") toggleBuilding(building);
+    if (button.dataset.buildingAction === "delete") removeBuilding(building);
   }
 
   function handleRoomFormChange(event) {
@@ -139,7 +174,11 @@ export default function useAdminDashboard() {
   }
 
   function handleSectionSelect(event) {
-    setActiveSection(event.currentTarget.dataset.section);
+    const section =
+      typeof event === "string"
+        ? event
+        : event.currentTarget.dataset.section;
+    setActiveSection(section);
   }
 
   function handleBookingStatusSelect(event) {
@@ -156,12 +195,40 @@ export default function useAdminDashboard() {
 
   async function submitRoom(event) {
     event.preventDefault();
-    const payload = { ...roomForm, kapasitas: Number(roomForm.kapasitas) };
+    const payload = {
+      ...roomForm,
+      building_id: Number(roomForm.building_id),
+      kapasitas: Number(roomForm.kapasitas),
+    };
     const saved = await runAction(
       () => saveAdminRoom(editingRoomId, payload),
       "Data ruangan berhasil disimpan.",
     );
     if (saved) cancelRoomEdit();
+  }
+
+  async function submitBuilding(event) {
+    event.preventDefault();
+    const saved = await runAction(
+      () => saveAdminBuilding(editingBuildingId, buildingForm),
+      "Data gedung berhasil disimpan.",
+    );
+    if (saved) cancelBuildingEdit();
+  }
+
+  async function removeBuilding(building) {
+    if (!window.confirm(`Hapus gedung ${building.nama_gedung}?`)) return;
+    await runAction(
+      () => deleteAdminBuilding(building.id),
+      "Gedung berhasil dihapus.",
+    );
+  }
+
+  async function toggleBuilding(building) {
+    await runAction(
+      () => setBuildingStatus(building.id, Number(building.is_active) !== 1),
+      "Status gedung berhasil diubah.",
+    );
   }
 
   async function removeRoom(room) {
@@ -245,6 +312,7 @@ export default function useAdminDashboard() {
     bookingStatus,
     processingBookingId,
     rooms,
+    buildings,
     users,
     filteredUsers,
     userSearch,
@@ -253,6 +321,8 @@ export default function useAdminDashboard() {
     roomForm,
     setRoomForm,
     editingRoomId,
+    buildingForm,
+    editingBuildingId,
     userForm,
     setUserForm,
     rejectionReasons,
@@ -262,6 +332,8 @@ export default function useAdminDashboard() {
     loading,
     editRoom,
     handleRoomFormChange,
+    handleBuildingFormChange,
+    handleBuildingAction,
     handleUserFormChange,
     handleRoomAction,
     handleUserStatus,
@@ -274,6 +346,7 @@ export default function useAdminDashboard() {
     filteredBookings,
     cancelRoomEdit,
     submitRoom,
+    submitBuilding,
     removeRoom,
     toggleRoom,
     submitUser,

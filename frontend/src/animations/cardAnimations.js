@@ -71,6 +71,7 @@ export function usePageAnimations(scope) {
     };
     const addInteraction = (element, selector, isCard) => {
       if (!element.matches(selector) || bound.has(element)) return;
+      if (isCard && element.dataset.hover === "none") return;
       bound.add(element);
       const baseBackground = getComputedStyle(element).backgroundColor;
       const hoverBackground = getHoverBackground(element, isCard);
@@ -80,12 +81,14 @@ export function usePageAnimations(scope) {
           backgroundColor: hoverBackground,
           duration: 0.2,
           ease: "power2.out",
+          overwrite: "auto",
         });
       const leave = () =>
         gsap.to(element, {
           backgroundColor: baseBackground,
           duration: 0.24,
           ease: "power2.out",
+          overwrite: "auto",
         });
       element.addEventListener("mouseenter", enter);
       element.addEventListener("mouseleave", leave);

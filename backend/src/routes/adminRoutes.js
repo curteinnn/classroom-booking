@@ -192,11 +192,13 @@ router.get("/bookings", requireAuth, requireAdmin, async (req, res) => {
         u.role AS role_pemesan,
         r.id AS room_id,
         r.nama_ruangan,
-        r.lokasi,
+        r.building_id,
+        g.nama_gedung,
         r.kapasitas
       FROM bookings b
       JOIN users u ON u.id = b.user_id
       JOIN rooms r ON r.id = b.room_id
+      JOIN buildings g ON g.id = r.building_id
       ORDER BY
         CASE
           WHEN b.status = 'pending' THEN 0

@@ -9,6 +9,8 @@ export default function Rooms() {
     mode,
     roomName,
     filters,
+    buildings,
+    buildingsError,
     purposes,
     rooms,
     hasSearched,
@@ -45,6 +47,7 @@ export default function Rooms() {
           mode={mode}
           roomName={roomName}
           filters={filters}
+          buildings={buildings}
           loading={loading}
           onModeSelect={handleModeSelect}
           onRoomNameChange={handleRoomNameChange}
@@ -52,12 +55,12 @@ export default function Rooms() {
           onSubmit={handleSearch}
         />
 
-        {error && (
+        {(error || buildingsError) && (
           <p
             role="alert"
             className="mt-5 rounded-xl border border-red-200 bg-red-50/95 p-4 text-sm text-red-800"
           >
-            {error}
+            {error || buildingsError}
           </p>
         )}
         {notice && (
@@ -97,7 +100,7 @@ export default function Rooms() {
               Belum ada ruang yang cocok
             </h2>
             <p className="mt-1 text-sm text-slate-600">
-              Coba ubah nama ruang, lokasi, kapasitas, atau jadwal.
+              Coba ubah nama ruang, gedung, kapasitas, atau jadwal.
             </p>
           </div>
         )}
@@ -113,6 +116,7 @@ export default function Rooms() {
             {rooms.map((room) => (
               <article
                 data-motion="card"
+                data-hover="none"
                 key={room.id}
                 className="flex h-full flex-col rounded-2xl border border-white/70 bg-white/95 p-5 shadow-sm backdrop-blur-sm"
               >
@@ -139,7 +143,7 @@ export default function Rooms() {
                   <div>
                     <dt className="text-slate-500">Lokasi</dt>
                     <dd className="mt-0.5 font-medium text-slate-800">
-                      {room.lokasi}
+                      {room.nama_gedung}
                     </dd>
                   </div>
                 </dl>

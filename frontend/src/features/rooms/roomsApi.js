@@ -7,9 +7,13 @@ export function searchAvailableRooms(filters) {
     jam_selesai: filters.jam_selesai,
     kapasitas: filters.kapasitas,
   });
-  if (filters.lokasi.trim()) query.set("lokasi", filters.lokasi.trim());
+  if (filters.building_id) query.set("building_id", filters.building_id);
 
   return apiRequest(`/api/admin/rooms/search/available?${query}`);
+}
+
+export function getActiveBuildings() {
+  return apiRequest("/api/buildings");
 }
 
 export function searchRoomsByName(name) {
