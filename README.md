@@ -72,3 +72,8 @@ each authenticated request.
 The application queries the MySQL tables `users`, `rooms`, `bookings`, and
 `account_activation_tokens`. The repository does not currently include schema
 migrations; create and maintain the database schema separately.
+
+
+## LINK UI/UX FIGMA
+
+https://www.figma.com/design/xfNhGMHU0M1emo9HzcgBxd/rpl-tugas?node-id=4239-1508&t=eUjXeKF96Ep1zS5f-1
